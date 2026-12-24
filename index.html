@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MarketNest practice shop</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f5f6f4;color:#1d2420}
+header{background:#14532d;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+main{max-width:860px;margin:0 auto;padding:16px}.note{background:#fef3c7;padding:8px 16px;text-align:center;font-size:14px}
+.card{background:#fff;border:1px solid #d9ded9;border-radius:8px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+button{background:#166534;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer}
+input,select{font:inherit;padding:8px;border:1px solid #aab3ac;border-radius:6px;max-width:100%}
+label{display:block;margin-bottom:10px}label input{display:block;width:100%}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}.err{color:#b91c1c}
+</style></head><body>
+<div class="note">Practice site for software testing. Nothing is sold, sent or saved. Do not enter real details.</div>
+<header><strong>MarketNest practice shop</strong><nav id="nav" hidden><button id="shopBtn">Products</button> <button id="cartBtn">Cart (<span id="badge">0</span>)</button> <button id="outBtn">Log out</button></nav></header>
+<main id="app"></main>
+<script>
+const P=[{id:1,n:"Water bottle",p:9500},{id:2,n:"Notebook set",p:8000},{id:3,n:"Backpack",p:25000},{id:4,n:"Desk lamp",p:12000},{id:5,n:"Headphones",p:100000}];
+let cart={},badge=0,disc=0,sort="name";
+const $=i=>document.getElementById(i),app=$("app"),money=v=>"₦"+Math.round(v).toLocaleString("en-NG");
+const setBadge=()=>$("badge").textContent=badge;
+function login(){$("nav").hidden=true;app.innerHTML=`<form class="card" id="f" novalidate><h2>Log in</h2><p>Test account: <b>tester</b> / <b>Test@123</b></p><label>Username<input id="u"></label><label>Password<input id="pw" type="password"></label><p class="err" id="e" role="alert"></p><button>Log in</button></form>`;
+$("f").onsubmit=ev=>{ev.preventDefault();const u=$("u").value,p=$("pw").value;if(!u||!p)$("e").textContent="Enter your username and password.";else if(u==="tester"&&p.toLowerCase()==="test@123"){$("nav").hidden=false;shop()}else $("e").textContent="Wrong username or password."}}
+function shop(){const l=[...P];if(sort==="name")l.sort((a,b)=>a.n.localeCompare(b.n));if(sort==="low")l.sort((a,b)=>a.p-b.p);if(sort==="high")l.sort((a,b)=>String(b.p).localeCompare(String(a.p)));
+app.innerHTML=`<div class="row"><h2>Products</h2><select id="s" aria-label="Sort"><option value="name">Name A to Z</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div><div class="grid">${l.map(x=>`<div class="card"><h3>${x.n}</h3><p>${money(x.p)}</p><button data-add="${x.id}">Add to cart</button></div>`).join("")}</div>`;
+$("s").value=sort;$("s").onchange=e=>{sort=e.target.value;shop()};
+app.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const i=b.dataset.add;cart[i]=(cart[i]||0)+1;badge++;setBadge()})}
+const sub=()=>Object.entries(cart).reduce((t,[i,q])=>t+P[i-1].p*q,0);
+function showCart(){const ids=Object.keys(cart);app.innerHTML=`<h2>Your cart</h2>`+(ids.length?ids.map(i=>`<div class="card row"><span>${P[i-1].n} (${money(P[i-1].p)})</span><span><input type="number" data-q="${i}" value="${cart[i]}" style="width:80px" aria-label="Quantity"> <button data-rm="${i}">Remove</button></span></div>`).join("")+`<div class="card"><div class="row"><span><input id="code" placeholder="Discount code"> <button id="ap">Apply</button></span><strong>Total: ${money(sub()-disc)}</strong></div><p id="m" role="status"></p><button id="co">Checkout</button></div>`:`<p>Your cart is empty.</p>`);
+app.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{delete cart[b.dataset.rm];if(!Object.keys(cart).length)disc=0;showCart()});
+app.querySelectorAll("[data-q]").forEach(n=>n.onchange=()=>{const q=parseInt(n.value,10);if(isNaN(q)){showCart();return}badge+=q-cart[n.dataset.q];cart[n.dataset.q]=q;setBadge();showCart()});
+if(ids.length){$("ap").onclick=()=>{if($("code").value.trim()==="SAVE10"){disc+=sub()*0.1;showCart();$("m").textContent="10% discount applied."}else $("m").textContent="Invalid code."};$("co").onclick=checkout}}
+function checkout(){app.innerHTML=`<form class="card" id="f" novalidate><h2>Checkout</h2><p>Total: <b>${money(sub()-disc)}</b></p><label>Full name<input id="nm"></label><label>Delivery address<input id="ad"></label><label>Phone number<input id="ph"></label><label>Postal code<input id="pc"></label><p class="err" id="e" role="alert"></p><button>Place order</button></form>`;
+$("f").onsubmit=ev=>{ev.preventDefault();if(!$("nm").value.trim()||!$("ad").value.trim()||!$("ph").value.trim()){$("e").textContent="Fill in all required fields.";return}const t=money(sub()-disc);cart={};badge=0;disc=0;setBadge();app.innerHTML=`<div class="card"><h2>Order placed</h2><p>Your practice order of <b>${t}</b> is confirmed.</p></div>`}}
+$("shopBtn").onclick=shop;$("cartBtn").onclick=showCart;$("outBtn").onclick=()=>{sort="name";login()};
+login();
+</script></body></html>
